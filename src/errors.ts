@@ -1,7 +1,4 @@
-/**
- * Network / connection error detection.
- * Pure utility — no state or config imports.
- */
+
 export function isNetworkError(err: unknown): boolean {
     const e = err as Record<string, unknown> | null;
     if (!e) return false;

@@ -18,7 +18,7 @@ import type {
 type WAMessage = proto.IWebMessageInfo;
 type MessageContent = proto.IMessage;
 
-// ─── Unwrap wrapper message types ─────────────────────────────────────────
+// Unwrap wrapper message types
 
 export function unwrapMessage(raw: WAMessage): WAMessage {
     if (!raw) return raw;
@@ -33,7 +33,7 @@ export function unwrapMessage(raw: WAMessage): WAMessage {
     return raw;
 }
 
-// ─── Get inner content object ─────────────────────────────────────────────
+// Get inner content object
 
 export function getContent(message: WAMessage): MessageContent | null {
     const c = message?.message;
@@ -46,7 +46,7 @@ export function getContent(message: WAMessage): MessageContent | null {
     return c as MessageContent;
 }
 
-// ─── Text ─────────────────────────────────────────────────────────────────
+// Text
 
 export function getMessageText(message: WAMessage): string | null {
     const c = getContent(message);
@@ -64,7 +64,7 @@ export function getMessageText(message: WAMessage): string | null {
     );
 }
 
-// ─── Media ────────────────────────────────────────────────────────────────
+// Media
 
 export function getMediaInfo(message: WAMessage): MediaInfo | null {
     const c = getContent(message) as any;
@@ -103,7 +103,7 @@ export function getMediaInfo(message: WAMessage): MediaInfo | null {
     return null;
 }
 
-// ─── Location ─────────────────────────────────────────────────────────────
+// Location
 
 export function getLocationInfo(message: WAMessage): LocationPayload | null {
     const c = getContent(message) as any;
@@ -121,7 +121,7 @@ export function getLocationInfo(message: WAMessage): LocationPayload | null {
     return info;
 }
 
-// ─── Contacts ─────────────────────────────────────────────────────────────
+// Contacts
 
 export function getContactsInfo(message: WAMessage): ContactEntry[] | null {
     const c = getContent(message) as any;
@@ -138,7 +138,7 @@ export function getContactsInfo(message: WAMessage): ContactEntry[] | null {
     return null;
 }
 
-// ─── Poll ─────────────────────────────────────────────────────────────────
+// Poll
 
 export function getPollInfo(message: WAMessage): PollPayload | null {
     const c = getContent(message) as any;
@@ -152,7 +152,7 @@ export function getPollInfo(message: WAMessage): PollPayload | null {
     };
 }
 
-// ─── Reaction ─────────────────────────────────────────────────────────────
+// Reaction
 
 export function getReactionInfo(message: WAMessage): ReactionPayload | null {
     const c = getContent(message) as any;
@@ -163,7 +163,7 @@ export function getReactionInfo(message: WAMessage): ReactionPayload | null {
     };
 }
 
-// ─── Interactive (button / list replies) ─────────────────────────────────
+// Interactive (button / list replies)
 
 export function getInteractiveInfo(message: WAMessage): InteractivePayload | null {
     const c = getContent(message) as any;
@@ -199,7 +199,7 @@ export function getInteractiveInfo(message: WAMessage): InteractivePayload | nul
     return null;
 }
 
-// ─── Context info (replies, forwarding, mentions) ─────────────────────────
+// Context info (replies, forwarding, mentions)
 
 export function getContextInfo(message: WAMessage): ContextInfo | null {
     const c = getContent(message) as any;
@@ -239,7 +239,7 @@ export function getContextInfo(message: WAMessage): ContextInfo | null {
     return Object.keys(ctx).length > 0 ? ctx : null;
 }
 
-// ─── System / stub messages ───────────────────────────────────────────────
+// System / stub messages
 
 export function getSystemInfo(msg: WAMessage): SystemPayload | null {
     const m = msg as any;
@@ -249,7 +249,7 @@ export function getSystemInfo(msg: WAMessage): SystemPayload | null {
     return info;
 }
 
-// ─── Link preview ─────────────────────────────────────────────────────────
+// Link preview
 
 export function getLinkPreview(message: WAMessage): LinkPreview | null {
     const c = getContent(message) as any;

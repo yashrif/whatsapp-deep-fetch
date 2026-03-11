@@ -4,18 +4,17 @@ import type {
     StoredContactEntry,
     CheckpointData,
     DeepFetchToken,
-    SimplifiedMessage,
 } from './types.js';
 import type { WASocket } from '@whiskeysockets/baileys';
 import { AUTH_DIR } from './config.js';
 
-// ─── In-memory stores ─────────────────────────────────────────────────────
+// In-memory stores
 export const chatStore: Record<string, ChatEntry> = {};
 export const contactStore: Record<string, StoredContactEntry> = {};
 /** `chatId::msgId` → raw WAMessage for deferred media downloads */
 export const rawMediaMessages: Map<string, object> = new Map();
 
-// ─── Stats + lifecycle flags ──────────────────────────────────────────────
+// Stats + lifecycle flags
 export let totalMessagesReceived = 0;
 export let historySyncCount = 0;
 export let reconnectAttempts = 0;
@@ -24,24 +23,24 @@ export let deepFetchStarted = false;
 export let historySyncReceived = false;
 export let isShuttingDown = false;
 
-// ─── Session timing ───────────────────────────────────────────────────────
+// Session timing
 export let sessionStartTime: number | null = null;
 export let deepFetchStartTime: number | null = null;
 
-// ─── Socket reference ─────────────────────────────────────────────────────
+// Socket reference
 export let activeSock: WASocket | null = null;
 
-// ─── Checkpoint ───────────────────────────────────────────────────────────
+// Checkpoint
 export let checkpoint: CheckpointData | null = null;
 
-// ─── CLI flags (set by cli/args.ts) ──────────────────────────────────────
+// CLI flags (set by cli/args.ts)
 export let excludeLid = false;
 export let excludeGroup = false;
 
-// ─── Auth state ───────────────────────────────────────────────────────────
+// Auth state
 export let authExistedOnStart: boolean = fs.existsSync(AUTH_DIR);
 
-// ─── Timer handles ────────────────────────────────────────────────────────
+// Timer handles
 export let idleTimer: ReturnType<typeof setTimeout> | null = null;
 export let saveTimer: ReturnType<typeof setInterval> | null = null;
 export let resumeTriggerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -49,7 +48,7 @@ export let noSyncFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 export let groupDiscoveryTimer: ReturnType<typeof setTimeout> | null = null;
 export let currentDeepFetchToken: DeepFetchToken | null = null;
 
-// ─── Setters (TypeScript can't reassign named imports directly) ───────────
+// Setters (TypeScript can't reassign named imports directly)
 export function setTotalMessagesReceived(n: number) { totalMessagesReceived = n; }
 export function setHistorySyncCount(n: number) { historySyncCount = n; }
 export function setReconnectAttempts(n: number) { reconnectAttempts = n; }

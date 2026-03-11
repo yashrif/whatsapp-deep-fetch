@@ -1,18 +1,3 @@
-/**
- * WhatsApp Full History Exporter — Checkpoint Pipeline v3
- *
- * Entry point. All logic lives under src/.
- *
- * Usage:
- *   npm start                    # Normal run
- *   npm start -- --reset         # Wipe exports + checkpoint (keep auth)
- *   npm start -- --reset-cp      # Wipe checkpoint only
- *   npm start -- --fresh         # Wipe everything + auth → new QR + full re-sync
- *   npm start -- --no-lid        # Exclude @lid broadcast account chats
- *   npm start -- --no-group      # Exclude @g.us group chats
- */
-
-// ─── Imports ──────────────────────────────────────────────────────────────
 import makeWASocket, {
     useMultiFileAuthState,
     Browsers,
@@ -52,7 +37,7 @@ import {
     incrementHistorySyncCount,
 } from './src/state.js';
 import { isNetworkError } from './src/errors.js';
-import { processCliArgs, shouldExcludeChat, EXCLUDE_LID, EXCLUDE_GROUP } from './src/cli/args.js';
+import { processCliArgs, shouldExcludeChat } from './src/cli/args.js';
 import { loadExistingExports } from './src/export/loader.js';
 import { saveExport } from './src/export/writer.js';
 import { addMessage } from './src/messages/store.js';
@@ -62,7 +47,6 @@ import { discoverChats } from './src/fetch/discovery.js';
 import { resetIdleTimer, startPeriodicSave, stopPeriodicSave, triggerDeepFetch } from './src/fetch/trigger.js';
 import { fetchBatchedHistories } from './src/fetch/history.js';
 
-// ─── Global error handlers ─────────────────────────────────────────────────
 process.on('uncaughtException', (err) => {
     if (isNetworkError(err)) {
         console.log(`  ⚠️  Network hiccup, continuing...`);
@@ -79,38 +63,13 @@ process.on('unhandledRejection', (err) => {
     }
 });
 
-// ─── Ensure output dirs exist ──────────────────────────────────────────────
 fs.mkdirSync(EXPORT_DIR, { recursive: true });
 if (DOWNLOAD_MEDIA) fs.mkdirSync(MEDIA_DIR, { recursive: true });
 
-// ─── Banner ────────────────────────────────────────────────────────────────
-console.log('╔═══════════════════════════════════════════════════════╗');
-console.log('║   WhatsApp Exporter - Checkpoint Pipeline v3.0       ║');
-console.log('╠═══════════════════════════════════════════════════════╣');
-console.log('║  Idle timer resets on data; runs until all chats done║');
-console.log('║  Saves to disk every 30s + after each batch          ║');
-console.log('║  Run again anytime to resume from checkpoint         ║');
-console.log('╠═══════════════════════════════════════════════════════╣');
-console.log('║  Flags (MUST use -- when running via npm):           ║');
-console.log('║    --reset-cp   clear checkpoint, keep exports       ║');
-console.log('║    --reset      clear exports + checkpoint (keep auth║');
-console.log('║    --fresh      clear all + auth  →  new QR + full   ║');
-console.log('║                 history re-sync from scratch         ║');
-console.log('║    --no-lid     exclude @lid broadcast account chats ║');
-console.log('║    --no-group   exclude @g.us group chats           ║');
-console.log('╚═══════════════════════════════════════════════════════╝\n');
-
-// ─── CLI + reset logic ─────────────────────────────────────────────────────
 processCliArgs();
-
-// ─── Pre-load existing exports ─────────────────────────────────────────────
 loadExistingExports();
 
 function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)); }
-
-// ═══════════════════════════════════════════════════════════════════════════
-//  MAIN — socket setup + event handlers
-// ═══════════════════════════════════════════════════════════════════════════
 
 async function startExport(): Promise<void> {
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
@@ -142,7 +101,6 @@ async function startExport(): Promise<void> {
     setActiveSock(sock);
     sock.ev.on('creds.update', saveCreds);
 
-    // ─── Connection ───
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
 
@@ -258,7 +216,6 @@ async function startExport(): Promise<void> {
         }
     });
 
-    // ─── Contacts ───
     sock.ev.on('contacts.upsert', (contacts) => {
         for (const c of contacts) {
             contactStore[c.id] = { name: c.name || c.notify || (c as any).verifiedName || c.id, id: c.id };
@@ -279,7 +236,6 @@ async function startExport(): Promise<void> {
         }
     });
 
-    // ─── History sync batches ───
     sock.ev.on('messaging-history.set', ({ chats, contacts, messages, isLatest }) => {
         incrementHistorySyncCount();
         setHistorySyncReceived(true);
@@ -336,7 +292,6 @@ async function startExport(): Promise<void> {
         }
     });
 
-    // ─── Real-time + retry messages ───
     sock.ev.on('messages.upsert', ({ messages: msgs, type }) => {
         let newMsgs = 0;
         for (const msg of msgs) {
@@ -350,7 +305,6 @@ async function startExport(): Promise<void> {
         }
     });
 
-    // ─── Message updates (edits, reactions, delivery status) ───
     sock.ev.on('messages.update', (updates) => {
         for (const { key, update } of updates) {
             if (!key?.remoteJid || !key?.id) continue;
@@ -367,7 +321,6 @@ async function startExport(): Promise<void> {
         }
     });
 
-    // ─── Chat list ───
     sock.ev.on('chats.upsert', (chats) => {
         for (const chat of chats) {
             const id = chat.id as string;
@@ -389,9 +342,7 @@ async function startExport(): Promise<void> {
     });
 }
 
-// ─── Signal handlers ───────────────────────────────────────────────────────
 process.on('SIGINT',  () => gracefulShutdown('user_interrupt').catch(() => process.exit(1)));
 process.on('SIGTERM', () => gracefulShutdown('sigterm').catch(() => process.exit(0)));
 
-// ─── Launch ────────────────────────────────────────────────────────────────
 startExport();

@@ -27,7 +27,7 @@ function sleep(ms: number): Promise<void> {
     return new Promise(r => setTimeout(r, ms));
 }
 
-// ─── Per-chat paginated history fetch ────────────────────────────────────
+// Per-chat paginated history fetch
 
 export async function fetchAllHistoryForChat(
     sock: WASocket,
@@ -93,7 +93,7 @@ export async function fetchAllHistoryForChat(
     return { totalNew, hadError };
 }
 
-// ─── Batched deep fetch loop ──────────────────────────────────────────────
+// Batched deep fetch loop
 
 export async function fetchBatchedHistories(
     sock: WASocket,

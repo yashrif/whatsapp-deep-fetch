@@ -6,14 +6,14 @@ import { MEDIA_DIR, MAX_MEDIA_SIZE_BYTES, DOWNLOAD_MEDIA, EXPORT_DIR } from '../
 import { chatStore, rawMediaMessages } from '../state.js';
 import { getMediaInfo, unwrapMessage } from '../messages/extract.js';
 
-// ─── Silent logger (required by downloadMediaMessage) ────────────────────
+// Silent logger (required by downloadMediaMessage)
 export const SILENT_LOGGER = {
     level: 'silent' as const,
     trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {},
     child() { return this; },
 };
 
-// ─── Filename helpers ─────────────────────────────────────────────────────
+// Filename helpers
 
 export function sanitizeFilename(name: string): string {
     return (name || 'unknown')
@@ -39,7 +39,7 @@ export function getMediaExtension(mimetype: string | null | undefined, type: str
     return map[mimetype] || mimetype.split('/')[1]?.split(';')[0]?.trim() || 'bin';
 }
 
-// ─── Chat media downloader ────────────────────────────────────────────────
+// Chat media downloader
 
 export async function downloadChatMedia(sock: WASocket, chatId: string): Promise<number> {
     if (!DOWNLOAD_MEDIA) return 0;

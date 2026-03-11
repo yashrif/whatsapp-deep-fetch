@@ -3,6 +3,7 @@ import path from 'path';
 import { EXPORT_DIR } from '../config.js';
 import { chatStore, contactStore, historySyncCount } from '../state.js';
 import { shouldExcludeChat } from '../cli/args.js';
+import { sanitizeFilename } from '../media/download.js';
 
 /**
  * Flush the entire in-memory store to disk.
@@ -25,7 +26,7 @@ export function saveExport(): void {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             .map(({ _fromMe, _ts, ...rest }) => rest);
 
-        const safeName = sanitizeFilenameLocal(chatId);
+        const safeName = sanitizeFilename(chatId);
         const filePath = path.join(EXPORT_DIR, `${safeName}.json`);
         fs.writeFileSync(filePath, JSON.stringify({ id: chat.id, name: chat.name, messages }, null, 2));
     }
@@ -53,7 +54,3 @@ export function saveExport(): void {
     console.log(`   💾 Saved: ${chatIds.length} chats, ${totalMsgs} msgs`);
 }
 
-// Local copy to avoid a circular dep with media/download.ts
-function sanitizeFilenameLocal(name: string): string {
-    return (name || 'unknown').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').substring(0, 100);
-}

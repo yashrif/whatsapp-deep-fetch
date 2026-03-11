@@ -1,4 +1,3 @@
-import path from 'path';
 import {
     activeSock,
     isShuttingDown,
@@ -10,7 +9,6 @@ import {
     noSyncFallbackTimer,
     groupDiscoveryTimer,
 } from './state.js';
-import { EXPORT_DIR } from './config.js';
 import { saveExport } from './export/writer.js';
 import { saveCheckpoint } from './checkpoint/checkpoint.js';
 import { downloadChatMedia } from './media/download.js';

@@ -7,10 +7,7 @@ import type { SimplifiedMessage } from '../types.js';
 
 const CONTACTS_FILE = path.join(EXPORT_DIR, '_contacts.json');
 
-/**
- * Load existing per-chat JSON exports and _contacts.json into the in-memory store.
- * Called once at startup before the socket connects (allows resuming a previous run).
- */
+// Load existing per-chat JSON exports and _contacts.json into the in-memory store.
 export function loadExistingExports(): void {
     if (!fs.existsSync(EXPORT_DIR)) return;
 

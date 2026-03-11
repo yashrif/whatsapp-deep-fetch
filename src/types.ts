@@ -1,6 +1,6 @@
 import type { WASocket } from '@whiskeysockets/baileys';
 
-// ─── Message types ────────────────────────────────────────────────────────
+// Message types
 
 export type MessageType =
     | 'text' | 'image' | 'video' | 'audio' | 'document' | 'sticker'
@@ -99,7 +99,7 @@ export interface SimplifiedMessage {
     _fromMe: boolean;
 }
 
-// ─── Chat / contact store types ───────────────────────────────────────────
+// Chat / contact store types
 
 export interface ChatEntry {
     id: string;
@@ -112,7 +112,7 @@ export interface StoredContactEntry {
     name: string;
 }
 
-// ─── Media info (intermediate type from extract.ts) ───────────────────────
+// Media info (intermediate type from extract.ts)
 
 export interface MediaInfo {
     type: 'image' | 'video' | 'audio' | 'document' | 'sticker';
@@ -127,7 +127,7 @@ export interface MediaInfo {
     animated?: boolean;
 }
 
-// ─── Checkpoint types ─────────────────────────────────────────────────────
+// Checkpoint types
 
 export type ChatStatus = 'pending' | 'in_progress' | 'done' | 'skipped';
 
@@ -158,7 +158,7 @@ export interface CheckpointData {
     stats: Partial<CheckpointStats>;
 }
 
-// ─── Miscellaneous ────────────────────────────────────────────────────────
+// Miscellaneous
 
 export interface DeepFetchToken {
     aborted: boolean;

@@ -23,7 +23,7 @@ import { initCheckpoint, saveCheckpoint, countByStatus } from '../checkpoint/che
 import { gracefulShutdown } from '../shutdown.js';
 import { fetchBatchedHistories } from './history.js';
 
-// ─── Idle timer (initial sync phase) ─────────────────────────────────────
+// Idle timer
 
 export function resetIdleTimer(): void {
     if (deepFetchStarted) return;
@@ -35,7 +35,7 @@ export function resetIdleTimer(): void {
     }, IDLE_TIMEOUT_MS));
 }
 
-// ─── Periodic save ────────────────────────────────────────────────────────
+// Periodic save
 
 export function startPeriodicSave(): void {
     if (saveTimer) return;
@@ -52,7 +52,7 @@ export function stopPeriodicSave(): void {
     }
 }
 
-// ─── Deep fetch trigger ───────────────────────────────────────────────────
+// Deep fetch trigger
 
 export function triggerDeepFetch(sock?: WASocket): void {
     if (deepFetchStarted) return;

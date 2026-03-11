@@ -16,7 +16,7 @@ import {
 
 type WAMessage = proto.IWebMessageInfo;
 
-// ─── Timestamp helpers ────────────────────────────────────────────────────
+// Timestamp helpers
 
 export function getRawTimestamp(ts: unknown): number {
     if (!ts) return 0;
@@ -33,7 +33,7 @@ export function formatTimestamp(ts: unknown): string {
     return new Date(num * 1000).toISOString();
 }
 
-// ─── Core simplifier ─────────────────────────────────────────────────────
+// Core simplifier
 
 /**
  * Convert a raw Baileys WAMessage into a WhatsApp Cloud API-style JSON object.

@@ -9,7 +9,7 @@ import { EXPORT_DIR, MAX_ATTEMPTS } from '../config.js';
 import { CHECKPOINT_FILE } from '../cli/args.js';
 import type { CheckpointData, CheckpointChatEntry, ChatStatus } from '../types.js';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────
+// Helpers
 
 export function countByStatus(cp: CheckpointData, status: ChatStatus): number {
     return Object.values(cp.chats).filter(c => c.status === status).length;
@@ -37,7 +37,7 @@ export function createChatEntry(chatId: string): CheckpointChatEntry {
     };
 }
 
-// ─── Load ─────────────────────────────────────────────────────────────────
+// Load
 
 export function loadCheckpoint(): CheckpointData | null {
     if (!fs.existsSync(CHECKPOINT_FILE)) return null;
@@ -69,7 +69,7 @@ export function loadCheckpoint(): CheckpointData | null {
     }
 }
 
-// ─── Save ─────────────────────────────────────────────────────────────────
+// Save
 
 export function saveCheckpoint(): void {
     const cp = checkpoint;
@@ -86,7 +86,7 @@ export function saveCheckpoint(): void {
     fs.writeFileSync(CHECKPOINT_FILE, JSON.stringify(cp, null, 2));
 }
 
-// ─── Init (first run or merge) ────────────────────────────────────────────
+// Init (first run or merge)
 
 export function initCheckpoint(chatIds: string[]): void {
     const existing = checkpoint || loadCheckpoint();
