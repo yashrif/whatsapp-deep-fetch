@@ -9,14 +9,12 @@ import {
     DEEP_FETCH_SETTLE_MS,
     ON_DEMAND_BATCH_SIZE,
     MAX_ATTEMPTS,
-    SESSION_TIME_BUDGET_MS,
 } from '../config.js';
 import { saveExport } from '../export/writer.js';
 import { saveCheckpoint } from '../checkpoint/checkpoint.js';
 import {
     getNextBatch,
     updateChatStatus,
-    isDeepFetchBudgetExpired,
     formatTime,
     getDeepFetchTimeLeft,
 } from '../checkpoint/status.js';
@@ -106,15 +104,6 @@ export async function fetchBatchedHistories(
     while (true) {
         if (token?.aborted) {
             console.log('  ↩️  Deep fetch loop aborted (reconnecting).');
-            return;
-        }
-
-        if (isDeepFetchBudgetExpired()) {
-            console.log(`\n⏰ Session budget of ${SESSION_TIME_BUDGET_MS / 60_000} min expired. Saving progress and exiting.`);
-            console.log('   Run again to continue from checkpoint.');
-            saveExport();
-            saveCheckpoint();
-            gracefulShutdown('budget_expired');
             return;
         }
 

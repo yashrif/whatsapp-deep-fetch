@@ -87,7 +87,7 @@ if (DOWNLOAD_MEDIA) fs.mkdirSync(MEDIA_DIR, { recursive: true });
 console.log('╔═══════════════════════════════════════════════════════╗');
 console.log('║   WhatsApp Exporter - Checkpoint Pipeline v3.0       ║');
 console.log('╠═══════════════════════════════════════════════════════╣');
-console.log('║  Idle timer resets on data; deep fetch budget 20min  ║');
+console.log('║  Idle timer resets on data; runs until all chats done║');
 console.log('║  Saves to disk every 30s + after each batch          ║');
 console.log('║  Run again anytime to resume from checkpoint         ║');
 console.log('╠═══════════════════════════════════════════════════════╣');
