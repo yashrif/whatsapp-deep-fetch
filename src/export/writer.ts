@@ -27,7 +27,9 @@ export function saveExport(): void {
             .map(({ _fromMe, _ts, ...rest }) => rest);
 
         const safeName = sanitizeFilename(chatId);
-        const filePath = path.join(EXPORT_DIR, `${safeName}.json`);
+        const chatDir = path.join(EXPORT_DIR, safeName);
+        fs.mkdirSync(chatDir, { recursive: true });
+        const filePath = path.join(chatDir, `${safeName}.json`);
         fs.writeFileSync(filePath, JSON.stringify({ id: chat.id, name: chat.name, messages }, null, 2));
     }
 
@@ -53,4 +55,3 @@ export function saveExport(): void {
 
     console.log(`   💾 Saved: ${chatIds.length} chats, ${totalMsgs} msgs`);
 }
-

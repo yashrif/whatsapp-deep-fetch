@@ -1,7 +1,6 @@
 /* ---------------------------------- Paths --------------------------------- */
 export const AUTH_DIR = './auth';
 export const EXPORT_DIR = './exports';
-export const MEDIA_DIR = `${EXPORT_DIR}/media`;
 
 /* --------------------------------- Timers --------------------------------- */
 export const IDLE_TIMEOUT_MS = 5 * 60_000;       // 5 min - initial sync timeout

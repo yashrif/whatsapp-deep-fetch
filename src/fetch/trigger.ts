@@ -69,7 +69,7 @@ export function triggerDeepFetch(sock?: WASocket): void {
         console.log('  ⚠️  No chats discovered yet — history sync sent nothing usable.');
         console.log('  ℹ️  This usually means the device is already registered and WhatsApp');
         console.log('  ℹ️  will not re-send history to it. Options:');
-        console.log('  ℹ️    • node export.js --fresh   re-register (new QR scan, gets full history)');
+        console.log('  ℹ️    • node export.js --reset-auth   re-register (new QR scan, gets full history)');
         console.log('  ℹ️    • Keep running — new messages will still be captured in real-time.\n');
         return;
     }

@@ -22,48 +22,44 @@ export function shouldExcludeChat(chatId: string | undefined | null): boolean {
 }
 
 /**
- * Process --reset / --reset-cp / --fresh flags.
- * Must be called once at startup before the socket is created.
+ * Process reset flags. Must be called once at startup before the socket is created.
+ *
+ * --reset       Delete exports folder only.
+ * --reset-cp    Delete checkpoint only.
+ * --reset-auth  Delete auth only (forces QR re-scan).
+ * --reset-full  Delete everything (exports + checkpoint + auth).
  */
 export function processCliArgs(): void {
     // Propagate exclusion flags into shared state
     setExcludeLid(EXCLUDE_LID);
     setExcludeGroup(EXCLUDE_GROUP);
 
-    const fullReset  = args.includes('--reset') || args.includes('--fresh');
-    const resetCpOnly = args.includes('--reset-cp');
-    const deleteAuth = args.includes('--fresh');
+    const resetExports = args.includes('--reset')      || args.includes('--reset-full');
+    const resetCp      = args.includes('--reset-cp')   || args.includes('--reset-full');
+    const resetAuth    = args.includes('--reset-auth') || args.includes('--reset-full');
 
-    if (!fullReset && !resetCpOnly && !deleteAuth) return;
+    if (!resetExports && !resetCp && !resetAuth) return;
 
-    // Always delete checkpoint when any reset flag is used
-    if (fs.existsSync(CHECKPOINT_FILE)) {
-        fs.unlinkSync(CHECKPOINT_FILE);
-        console.log('🗑️  Checkpoint deleted.');
-    }
-
-    if (fullReset) {
+    if (resetExports) {
         if (fs.existsSync(EXPORT_DIR)) {
-            const files = fs.readdirSync(EXPORT_DIR).filter(f => f.endsWith('.json'));
-            for (const file of files) {
-                fs.unlinkSync(path.join(EXPORT_DIR, file));
-            }
-            console.log(`🗑️  Deleted ${files.length} export file(s).`);
+            fs.rmSync(EXPORT_DIR, { recursive: true, force: true });
+            console.log('🗑️  Export folder deleted.');
         }
     }
 
-    if (deleteAuth) {
+    if (resetCp) {
+        if (fs.existsSync(CHECKPOINT_FILE)) {
+            fs.unlinkSync(CHECKPOINT_FILE);
+            console.log('🗑️  Checkpoint deleted.');
+        }
+    }
+
+    if (resetAuth) {
         if (fs.existsSync(AUTH_DIR)) {
             fs.rmSync(AUTH_DIR, { recursive: true, force: true });
             console.log('🗑️  Auth folder deleted. Scan the QR on next run to get a fresh full history sync.');
         }
         setAuthExistedOnStart(false);
-    } else if (fullReset) {
-        console.log('✅ Exports cleared (auth kept). Run again to re-fetch using existing session.');
-        console.log('   ℹ️  Note: already-registered devices won\'t re-receive old history.');
-        console.log('   ℹ️  Use --fresh instead to also reset auth and get a full history re-sync.');
-    } else {
-        console.log('🗑️  Checkpoint cleared (exports kept). Re-running deep fetch.');
     }
 
     if (EXCLUDE_LID)   console.log('🚫  @lid (broadcast account) chats will be excluded.');

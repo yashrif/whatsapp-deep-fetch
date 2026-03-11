@@ -20,13 +20,16 @@ export function loadExistingExports(): void {
         } catch { /* ignore corrupt file */ }
     }
 
-    // Load per-chat message files
-    const files = fs.readdirSync(EXPORT_DIR).filter(f => f.endsWith('.json') && !f.startsWith('_'));
+    // Load per-chat message files from subdirectories
+    const entries = fs.readdirSync(EXPORT_DIR, { withFileTypes: true });
+    const chatDirs = entries.filter(e => e.isDirectory() && !e.name.startsWith('_'));
     let loadedMsgs = 0;
 
-    for (const file of files) {
+    for (const dirEntry of chatDirs) {
+        const chatFile = path.join(EXPORT_DIR, dirEntry.name, `${dirEntry.name}.json`);
+        if (!fs.existsSync(chatFile)) continue;
         try {
-            const data = JSON.parse(fs.readFileSync(path.join(EXPORT_DIR, file), 'utf8'));
+            const data = JSON.parse(fs.readFileSync(chatFile, 'utf8'));
             if (!data.id || !data.messages) continue;
 
             const chatId = data.id as string;
@@ -62,6 +65,6 @@ export function loadExistingExports(): void {
 
     if (loadedMsgs > 0) {
         setTotalMessagesReceived(loadedMsgs);
-        console.log(`  📂 Loaded ${loadedMsgs} existing messages from ${files.length} chats (will merge)`);
+        console.log(`  📂 Loaded ${loadedMsgs} existing messages from ${chatDirs.length} chats (will merge)`);
     }
 }

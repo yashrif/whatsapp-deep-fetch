@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
 import type { WASocket } from '@whiskeysockets/baileys';
-import { MEDIA_DIR, MAX_MEDIA_SIZE_BYTES, DOWNLOAD_MEDIA, EXPORT_DIR } from '../config.js';
+import { MAX_MEDIA_SIZE_BYTES, DOWNLOAD_MEDIA, EXPORT_DIR } from '../config.js';
 import { chatStore, rawMediaMessages } from '../state.js';
 import { getMediaInfo, unwrapMessage } from '../messages/extract.js';
 
@@ -48,7 +48,7 @@ export async function downloadChatMedia(sock: WASocket, chatId: string): Promise
     const keys   = [...rawMediaMessages.keys()].filter(k => k.startsWith(prefix));
     if (keys.length === 0) return 0;
 
-    const chatMediaDir = path.join(MEDIA_DIR, sanitizeFilename(chatId));
+    const chatMediaDir = path.join(EXPORT_DIR, sanitizeFilename(chatId));
     fs.mkdirSync(chatMediaDir, { recursive: true });
 
     let downloaded = 0;

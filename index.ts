@@ -7,7 +7,7 @@ import makeWASocket, {
 import fs from 'fs';
 import qrcode from 'qrcode-terminal';
 
-import { AUTH_DIR, EXPORT_DIR, MEDIA_DIR, DOWNLOAD_MEDIA, RESUME_TRIGGER_DELAY_MS, NO_SYNC_FALLBACK_MS, GROUP_DISCOVERY_DELAY_MS, INITIAL_SYNC_WAIT_MS } from './src/config.js';
+import { AUTH_DIR, EXPORT_DIR, DOWNLOAD_MEDIA, RESUME_TRIGGER_DELAY_MS, NO_SYNC_FALLBACK_MS, GROUP_DISCOVERY_DELAY_MS, INITIAL_SYNC_WAIT_MS } from './src/config.js';
 import {
     chatStore,
     contactStore,
@@ -61,10 +61,8 @@ process.on('unhandledRejection', (err) => {
     }
 });
 
-fs.mkdirSync(EXPORT_DIR, { recursive: true });
-if (DOWNLOAD_MEDIA) fs.mkdirSync(MEDIA_DIR, { recursive: true });
-
 processCliArgs();
+fs.mkdirSync(EXPORT_DIR, { recursive: true });
 loadExistingExports();
 
 function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)); }
@@ -165,7 +163,7 @@ async function startExport(): Promise<void> {
                         console.log('   ℹ️  Existing auth detected. History sync only fires on first QR link.');
                         console.log(`   ⏳ Waiting ${NO_SYNC_FALLBACK_MS / 1000}s for any sync data...`);
                         console.log('   💡 If nothing arrives, will discover chats and start deep fetch.');
-                        console.log('   💡 For a full history re-sync, use: npm start -- --fresh\n');
+                        console.log('   💡 For a full history re-sync, use: npm start -- --reset-auth\n');
                         setNoSyncFallbackTimer(setTimeout(() => {
                             if (!deepFetchStarted && !historySyncReceived) {
                                 console.log('\n📋 No history sync arrived (expected for existing auth).');
@@ -208,7 +206,7 @@ async function startExport(): Promise<void> {
                 startExport();
             } else if (!isShuttingDown) {
                 console.log('❌ Logged out or session replaced.');
-                console.log('   Run with --fresh to re-register and get a fresh history sync.');
+                console.log('   Run with --reset-auth to re-register and get a fresh history sync.');
                 gracefulShutdown('logged_out');
             }
         }
