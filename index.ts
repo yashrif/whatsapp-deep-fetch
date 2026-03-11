@@ -12,8 +12,6 @@ import {
     chatStore,
     contactStore,
     authExistedOnStart,
-    activeSock,
-    checkpoint,
     reconnectAttempts,
     deepFetchStarted,
     historySyncReceived,
@@ -37,7 +35,7 @@ import {
     incrementHistorySyncCount,
 } from './src/state.js';
 import { isNetworkError } from './src/errors.js';
-import { processCliArgs, shouldExcludeChat } from './src/cli/args.js';
+import { processCliArgs } from './src/cli/args.js';
 import { loadExistingExports } from './src/export/loader.js';
 import { saveExport } from './src/export/writer.js';
 import { addMessage } from './src/messages/store.js';
@@ -45,7 +43,7 @@ import { loadCheckpoint, saveCheckpoint, countByStatus } from './src/checkpoint/
 import { gracefulShutdown } from './src/shutdown.js';
 import { discoverChats } from './src/fetch/discovery.js';
 import { resetIdleTimer, startPeriodicSave, stopPeriodicSave, triggerDeepFetch } from './src/fetch/trigger.js';
-import { fetchBatchedHistories } from './src/fetch/history.js';
+
 
 process.on('uncaughtException', (err) => {
     if (isNetworkError(err)) {

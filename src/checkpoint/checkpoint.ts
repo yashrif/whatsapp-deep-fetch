@@ -5,7 +5,7 @@ import {
     checkpoint,
     setCheckpoint,
 } from '../state.js';
-import { EXPORT_DIR, MAX_ATTEMPTS } from '../config.js';
+import { MAX_ATTEMPTS } from '../config.js';
 import { CHECKPOINT_FILE } from '../cli/args.js';
 import type { CheckpointData, CheckpointChatEntry, ChatStatus } from '../types.js';
 

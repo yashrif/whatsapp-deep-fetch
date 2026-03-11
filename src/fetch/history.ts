@@ -15,8 +15,6 @@ import { saveCheckpoint } from '../checkpoint/checkpoint.js';
 import {
     getNextBatch,
     updateChatStatus,
-    formatTime,
-    getDeepFetchTimeLeft,
 } from '../checkpoint/status.js';
 import { getOldestTimestamp } from '../checkpoint/checkpoint.js';
 import { downloadChatMedia } from '../media/download.js';

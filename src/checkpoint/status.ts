@@ -2,7 +2,7 @@ import {
     checkpoint,
     deepFetchStartTime,
 } from '../state.js';
-import { SESSION_TIME_BUDGET_MS, DEEP_FETCH_BATCH_SIZE, MAX_ATTEMPTS } from '../config.js';
+import { SESSION_TIME_BUDGET_MS, DEEP_FETCH_BATCH_SIZE } from '../config.js';
 import type { ChatStatus } from '../types.js';
 
 // Status helpers
