@@ -4,7 +4,11 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "start": "node --import tsx/esm index.ts"
+    "start": "node --import tsx/esm index.ts",
+    "reset": "node --import tsx/esm index.ts --reset",
+    "reset:cp": "node --import tsx/esm index.ts --reset-cp",
+    "reset:auth": "node --import tsx/esm index.ts --reset-auth",
+    "reset:full": "node --import tsx/esm index.ts --reset-full"
   },
   "keywords": [],
   "author": "yashrif",

@@ -14,6 +14,7 @@ export const GROUP_DISCOVERY_DELAY_MS = 5_000;     // 5 s - group discovery dela
 /* ------------------------------- Deep fetch ------------------------------- */
 export const DEEP_FETCH_BATCH_SIZE = 30;           // chats per deep fetch batch
 export const DEEP_FETCH_SETTLE_MS = 10_000;        // 10 s - fetch history settle time
+export const SEEDLESS_FETCH_SETTLE_MS = 8_000;     // 8 s - settle time for initial seedless fetch
 export const ON_DEMAND_BATCH_SIZE = 500;           // messages per on-demand page
 export const MAX_ATTEMPTS = 3;                       // max history fetch retries
 

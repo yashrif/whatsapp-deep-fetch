@@ -24,7 +24,7 @@ export function shouldExcludeChat(chatId: string | undefined | null): boolean {
 /**
  * Process reset flags. Must be called once at startup before the socket is created.
  *
- * --reset       Delete exports folder only.
+ * --reset       Delete exports + checkpoint (keeps _contacts.json for chat discovery).
  * --reset-cp    Delete checkpoint only.
  * --reset-auth  Delete auth only (forces QR re-scan).
  * --reset-full  Delete everything (exports + checkpoint + auth).
@@ -34,16 +34,32 @@ export function processCliArgs(): void {
     setExcludeLid(EXCLUDE_LID);
     setExcludeGroup(EXCLUDE_GROUP);
 
-    const resetExports = args.includes('--reset')      || args.includes('--reset-full');
-    const resetCp      = args.includes('--reset-cp')   || args.includes('--reset-full');
-    const resetAuth    = args.includes('--reset-auth') || args.includes('--reset-full');
+    const resetExports     = args.includes('--reset') || args.includes('--reset-full');
+    const resetCp          = args.includes('--reset') || args.includes('--reset-cp') || args.includes('--reset-full');
+    const resetAuth        = args.includes('--reset-auth') || args.includes('--reset-full');
+    const preserveContacts = args.includes('--reset') && !args.includes('--reset-full');
 
     if (!resetExports && !resetCp && !resetAuth) return;
 
     if (resetExports) {
         if (fs.existsSync(EXPORT_DIR)) {
-            fs.rmSync(EXPORT_DIR, { recursive: true, force: true });
-            console.log('🗑️  Export folder deleted.');
+            if (preserveContacts) {
+                // Keep _contacts.json so individual chats can be discovered
+                const contactsFile = path.join(EXPORT_DIR, '_contacts.json');
+                let contactsBackup: Buffer | null = null;
+                if (fs.existsSync(contactsFile)) {
+                    contactsBackup = fs.readFileSync(contactsFile);
+                }
+                fs.rmSync(EXPORT_DIR, { recursive: true, force: true });
+                if (contactsBackup) {
+                    fs.mkdirSync(EXPORT_DIR, { recursive: true });
+                    fs.writeFileSync(contactsFile, contactsBackup);
+                }
+                console.log('🗑️  Export folder deleted (contacts preserved).');
+            } else {
+                fs.rmSync(EXPORT_DIR, { recursive: true, force: true });
+                console.log('🗑️  Export folder deleted.');
+            }
         }
     }
 

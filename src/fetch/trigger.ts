@@ -13,6 +13,7 @@ import {
     chatStore,
     checkpoint,
     contactStore,
+    activeSock,
 } from '../state.js';
 import {
     IDLE_TIMEOUT_MS,
@@ -22,6 +23,8 @@ import { saveExport } from '../export/writer.js';
 import { initCheckpoint, saveCheckpoint, countByStatus } from '../checkpoint/checkpoint.js';
 import { gracefulShutdown } from '../shutdown.js';
 import { fetchBatchedHistories } from './history.js';
+import { discoverIndividualChats } from './discovery.js';
+import { shouldExcludeChat } from '../cli/args.js';
 
 // Idle timer
 
@@ -61,8 +64,11 @@ export function triggerDeepFetch(sock?: WASocket): void {
     if (idleTimer)          { clearTimeout(idleTimer);          setIdleTimer(null); }
     if (resumeTriggerTimer) { clearTimeout(resumeTriggerTimer); setResumeTriggerTimer(null); }
 
+    // Discover individual chats from contacts that arrived after initial discovery
+    discoverIndividualChats();
+
     const allChatIds = Object.keys(chatStore).filter(
-        id => id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us'),
+        id => (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us')) && !shouldExcludeChat(id),
     );
 
     if (allChatIds.length === 0) {
@@ -101,7 +107,10 @@ export function triggerDeepFetch(sock?: WASocket): void {
     const token = { aborted: false };
     setCurrentDeepFetchToken(token);
 
-    if (sock) {
-        fetchBatchedHistories(sock, token);
+    const effectiveSock = sock || activeSock;
+    if (effectiveSock) {
+        fetchBatchedHistories(effectiveSock, token);
+    } else {
+        console.log('  ⚠️  No active socket — cannot start deep fetch.');
     }
 }

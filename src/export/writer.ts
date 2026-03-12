@@ -11,14 +11,14 @@ import { sanitizeFilename } from '../media/download.js';
  * Strips internal `_ts` and `_fromMe` fields before writing.
  */
 export function saveExport(): void {
-    const chatIds = Object.keys(chatStore);
-    if (chatIds.length === 0) {
+    const allChatIds = Object.keys(chatStore);
+    if (allChatIds.length === 0) {
         console.log('   ⚠️  Nothing to save yet.');
         return;
     }
+    const chatIds = allChatIds.filter(id => !shouldExcludeChat(id));
 
     for (const chatId of chatIds) {
-        if (shouldExcludeChat(chatId)) continue;
         const chat = chatStore[chatId];
 
         const messages = Array.from(chat.messages.values())

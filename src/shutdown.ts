@@ -18,6 +18,12 @@ export async function gracefulShutdown(reason = 'unknown'): Promise<void> {
     if (isShuttingDown) return;
     setIsShuttingDown(true);
 
+    // Force-exit on second Ctrl+C
+    process.on('SIGINT', () => {
+        console.log('\n⚡ Force exiting...');
+        process.exit(1);
+    });
+
     // Clear all timers
     if (idleTimer)            clearTimeout(idleTimer);
     if (saveTimer)            clearInterval(saveTimer);
@@ -26,9 +32,10 @@ export async function gracefulShutdown(reason = 'unknown'): Promise<void> {
     if (groupDiscoveryTimer)  clearTimeout(groupDiscoveryTimer);
 
     console.log(`\n🛑 Shutting down (${reason})...`);
+    console.log('   (Press Ctrl+C again to force exit)\n');
 
-    // Final media download pass for any messages not yet processed by deep fetch
-    if (activeSock && rawMediaMessages.size > 0) {
+    // Skip media downloads on user interrupt — just save what we have
+    if (reason !== 'user_interrupt' && activeSock && rawMediaMessages.size > 0) {
         const chatIds = [...new Set([...rawMediaMessages.keys()].map(k => k.split('::')[0]))];
         console.log(`  📎 Downloading remaining media for ${chatIds.length} chat(s)...`);
         for (const chatId of chatIds) {

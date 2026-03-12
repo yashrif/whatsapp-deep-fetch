@@ -7,6 +7,7 @@ import {
 import {
     DEEP_FETCH_BATCH_SIZE,
     DEEP_FETCH_SETTLE_MS,
+    SEEDLESS_FETCH_SETTLE_MS,
     ON_DEMAND_BATCH_SIZE,
     MAX_ATTEMPTS,
 } from '../config.js';
@@ -23,6 +24,41 @@ import { printProgress } from '../ui/progress.js';
 
 function sleep(ms: number): Promise<void> {
     return new Promise(r => setTimeout(r, ms));
+}
+
+/**
+ * Attempt to fetch recent messages for a chat that has zero seed messages.
+ * Uses a synthetic cursor (current timestamp, empty message ID) so the server
+ * returns the most recent messages for the chat.
+ */
+async function fetchInitialHistory(
+    sock: WASocket,
+    chatId: string,
+): Promise<boolean> {
+    try {
+        await (sock as any).fetchMessageHistory(
+            ON_DEMAND_BATCH_SIZE,
+            {
+                remoteJid: chatId,
+                fromMe:    false,
+                id:        '\xff\xff\xff\xff',
+            },
+            BigInt(Math.floor(Date.now() / 1000)) * 1000n,
+        );
+        console.log(`      ⏳ Initial fetch requested, waiting ${SEEDLESS_FETCH_SETTLE_MS / 1000}s...`);
+        await sleep(SEEDLESS_FETCH_SETTLE_MS);
+        const count = chatStore[chatId]?.messages?.size || 0;
+        if (count > 0) {
+            console.log(`      ✅ Got ${count} initial messages`);
+        } else {
+            console.log(`      ℹ️  No messages received — chat may be empty or unreachable`);
+        }
+        return false;
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : 'unknown';
+        console.log(`      ⚠️  Initial fetch error: ${msg}`);
+        return true;
+    }
 }
 
 // Per-chat paginated history fetch
@@ -136,7 +172,14 @@ export async function fetchBatchedHistories(
                 const result = await fetchAllHistoryForChat(sock, chatId, chatName);
                 hadFetchError = result.hadError;
             } else {
-                console.log(`      ℹ️  No seed messages — skipping history fetch`);
+                console.log(`      ℹ️  No seed messages — requesting recent history...`);
+                hadFetchError = await fetchInitialHistory(sock, chatId);
+
+                // If we got seed messages, proceed with full paginated history fetch
+                if (chatStore[chatId]?.messages?.size > 0 && !hadFetchError) {
+                    const result = await fetchAllHistoryForChat(sock, chatId, chatName);
+                    hadFetchError = result.hadError;
+                }
             }
 
             // Abort check: if connection dropped mid-fetch
