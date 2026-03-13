@@ -25,6 +25,7 @@ import { gracefulShutdown } from '../shutdown.js';
 import { fetchBatchedHistories } from './history.js';
 import { discoverIndividualChats } from './discovery.js';
 import { shouldExcludeChat } from '../cli/args.js';
+import { info, success, warn, error, highlight, muted } from '../ui/cli.js';
 
 // Idle timer
 
@@ -33,7 +34,7 @@ export function resetIdleTimer(): void {
     if (idleTimer) clearTimeout(idleTimer);
     setIdleTimer(setTimeout(() => {
         if (deepFetchStarted) return;
-        console.log(`\n⏱️  No new data for ${IDLE_TIMEOUT_MS / 60_000} minutes. Initial sync phase done.`);
+        console.log('\n' + info(`No new data for ${IDLE_TIMEOUT_MS / 60_000} minutes. Initial sync phase done.`));
         triggerDeepFetch();
     }, IDLE_TIMEOUT_MS));
 }
@@ -72,11 +73,11 @@ export function triggerDeepFetch(sock?: WASocket): void {
     );
 
     if (allChatIds.length === 0) {
-        console.log('  ⚠️  No chats discovered yet — history sync sent nothing usable.');
-        console.log('  ℹ️  This usually means the device is already registered and WhatsApp');
-        console.log('  ℹ️  will not re-send history to it. Options:');
-        console.log('  ℹ️    • node export.js --reset-auth   re-register (new QR scan, gets full history)');
-        console.log('  ℹ️    • Keep running — new messages will still be captured in real-time.\n');
+        console.log('\n' + warn('No chats discovered yet — history sync sent nothing usable.'));
+        console.log(muted('   This usually means the device is already registered and WhatsApp'));
+        console.log(muted('   will not re-send history to it. Options:'));
+        console.log(muted('     • node index.ts --reset-auth   re-register (new QR scan, gets full history)'));
+        console.log(muted('     • Keep running — new messages will still be captured in real-time.\n'));
         return;
     }
 
@@ -95,12 +96,12 @@ export function triggerDeepFetch(sock?: WASocket): void {
 
         const pending = countByStatus(cp, 'pending');
         if (pending === 0) {
-            console.log('\n🎉 All chats already processed from previous sessions!');
+            console.log('\n' + success(highlight('All chats already processed from previous sessions!')));
             gracefulShutdown('complete');
             return;
         }
 
-        console.log(`\n🔄 Starting deep fetch: ${pending} chats remaining...`);
+        console.log('\n' + info(highlight(`Starting deep fetch: ${pending} chats remaining...`)));
     }
 
     setDeepFetchStartTime(Date.now());

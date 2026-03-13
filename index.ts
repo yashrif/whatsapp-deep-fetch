@@ -43,21 +43,22 @@ import { loadCheckpoint, saveCheckpoint, countByStatus } from './src/checkpoint/
 import { gracefulShutdown } from './src/shutdown.js';
 import { discoverChats } from './src/fetch/discovery.js';
 import { resetIdleTimer, startPeriodicSave, stopPeriodicSave, triggerDeepFetch } from './src/fetch/trigger.js';
+import { info, success, warn, error, highlight, muted, startSpinner, updateSpinner, succeedSpinner, stopSpinner } from './src/ui/cli.js';
 
 
 process.on('uncaughtException', (err) => {
     if (isNetworkError(err)) {
-        console.log(`  ⚠️  Network hiccup, continuing...`);
+        console.log(warn('Network hiccup, continuing...'));
     } else {
-        console.error('\n❌ Unexpected error:', (err as Error).message || err);
+        console.error('\n' + error('Unexpected error: ' + ((err as Error).message || err)));
         gracefulShutdown('crash');
     }
 });
 process.on('unhandledRejection', (err) => {
     if (isNetworkError(err)) {
-        console.log(`  ⚠️  Network hiccup, continuing...`);
+        console.log(warn('Network hiccup, continuing...'));
     } else {
-        console.error('  ⚠️  Rejection:', (err as Error)?.message || err);
+        console.error(warn('Rejection: ' + ((err as Error)?.message || err)));
     }
 });
 
@@ -101,15 +102,16 @@ async function startExport(): Promise<void> {
         const { connection, lastDisconnect, qr } = update;
 
         if (qr) {
-            console.log('\n📱 Scan this QR code with WhatsApp on your phone:');
-            console.log('   (Settings → Linked Devices → Link a Device)\n');
+            console.log('\n' + info(highlight('Scan this QR code with WhatsApp on your phone:')));
+            console.log(muted('   (Settings → Linked Devices → Link a Device)\n'));
             qrcode.generate(qr, { small: true });
+            startSpinner('Waiting for QR scan...');
         }
 
         if (connection === 'open') {
             setSessionStartTime(Date.now());
             setReconnectAttempts(0);
-            console.log('✅ Connected! Session started.');
+            succeedSpinner('Connected! Session started.');
 
             startPeriodicSave();
             resetIdleTimer();
@@ -127,21 +129,20 @@ async function startExport(): Promise<void> {
                 const total   = Object.keys(existing.chats).length;
                 const pending = countByStatus(existing, 'pending');
 
-                console.log(`\n🔄 RESUMING: ${done}/${total} chats done, ${pending} remaining`);
-                console.log('   Waiting for initial sync data, then starting deep fetch...');
-                console.log(`   (Will auto-start deep fetch in ${RESUME_TRIGGER_DELAY_MS / 1000}s if no sync arrives)\n`);
+                console.log('\n' + info(highlight(`RESUMING: ${done}/${total} chats done, ${pending} remaining`)));
+                startSpinner(`Waiting for initial sync data (auto-start in ${RESUME_TRIGGER_DELAY_MS / 1000}s)...`);
 
                 setResumeTriggerTimer(setTimeout(() => {
                     if (!deepFetchStarted) {
-                        console.log('\n📋 No history sync arrived. Resuming deep fetch from checkpoint...');
+                        succeedSpinner('No history sync arrived. Resuming deep fetch from checkpoint.');
                         triggerDeepFetch(sock);
                     }
                 }, RESUME_TRIGGER_DELAY_MS));
 
             } else if (existing && countByStatus(existing, 'pending') === 0) {
                 setCheckpoint(existing);
-                console.log('\n🎉 All chats already processed! Nothing to do.');
-                console.log('   Use --reset to start fresh if needed.\n');
+                console.log('\n' + success(highlight('All chats already processed! Nothing to do.')));
+                console.log(muted('   Use --reset to start fresh if needed.\n'));
 
             } else {
                 const preloadedChats = Object.keys(chatStore).filter(
@@ -149,32 +150,30 @@ async function startExport(): Promise<void> {
                 );
 
                 if (preloadedChats.length > 0) {
-                    console.log(`\n🔄 No checkpoint found but ${preloadedChats.length} chats loaded from exports.`);
-                    console.log(`   Will start deep fetch in ${RESUME_TRIGGER_DELAY_MS / 1000}s (waiting for any new sync first)...\n`);
+                    console.log('\n' + info(`No checkpoint found but ${preloadedChats.length} chats loaded from exports.`));
+                    startSpinner(`Waiting for new sync (auto-start in ${RESUME_TRIGGER_DELAY_MS / 1000}s)...`);
                     setResumeTriggerTimer(setTimeout(() => {
                         if (!deepFetchStarted) {
-                            console.log('\n📋 Starting deep fetch from existing exports...');
+                            succeedSpinner('Starting deep fetch from existing exports.');
                             triggerDeepFetch(sock);
                         }
                     }, RESUME_TRIGGER_DELAY_MS));
 
                 } else {
                     if (authExistedOnStart) {
-                        console.log('   ℹ️  Existing auth detected. History sync only fires on first QR link.');
-                        console.log(`   ⏳ Waiting ${NO_SYNC_FALLBACK_MS / 1000}s for any sync data...`);
-                        console.log('   💡 If nothing arrives, will discover chats and start deep fetch.');
-                        console.log('   💡 For a full history re-sync, use: npm start -- --reset-auth\n');
+                        console.log('\n' + info('Existing auth detected. History sync only fires on first QR link.'));
+                        console.log(muted('   For a full history re-sync, use: npm start -- --reset-auth\n'));
+                        startSpinner(`Waiting ${NO_SYNC_FALLBACK_MS / 1000}s for any sync data...`);
                         setNoSyncFallbackTimer(setTimeout(() => {
                             if (!deepFetchStarted && !historySyncReceived) {
-                                console.log('\n📋 No history sync arrived (expected for existing auth).');
-                                console.log('   Starting deep fetch with discovered chats...');
+                                succeedSpinner('No history sync arrived (expected for existing auth). Starting deep fetch.');
                                 triggerDeepFetch(sock);
                             }
                         }, NO_SYNC_FALLBACK_MS));
                     } else {
-                        console.log('   Waiting for initial history sync...');
-                        console.log('   Keep your phone online. This can take 5-30+ minutes.');
-                        console.log('   Press Ctrl+C anytime to save and stop.\n');
+                        console.log('\n' + info(highlight('Keep your phone online. Initial history sync can take 5-30+ minutes.')));
+                        console.log(muted('   Press Ctrl+C anytime to save and stop.\n'));
+                        startSpinner('Waiting for initial history sync...');
                     }
                 }
             }
@@ -199,14 +198,15 @@ async function startExport(): Promise<void> {
                 const attempts = reconnectAttempts + 1;
                 setReconnectAttempts(attempts);
                 const delay = Math.min(attempts * 3000, 30_000);
-                console.log(`🔄 Reconnecting in ${delay / 1000}s... (attempt ${attempts})`);
+                console.log(warn(`Reconnecting in ${delay / 1000}s... (attempt ${attempts})`));
                 saveExport();
                 saveCheckpoint();
                 await sleep(delay);
                 startExport();
             } else if (!isShuttingDown) {
-                console.log('❌ Logged out or session replaced.');
-                console.log('   Run with --reset-auth to re-register and get a fresh history sync.');
+                stopSpinner();
+                console.log('\n' + error('Logged out or session replaced.'));
+                console.log(muted('   Run with --reset-auth to re-register and get a fresh history sync.'));
                 gracefulShutdown('logged_out');
             }
         }
@@ -219,7 +219,7 @@ async function startExport(): Promise<void> {
                 chatStore[c.id].name = c.name || c.notify || (c as any).verifiedName;
             }
         }
-        console.log(`  📇 Contacts: ${Object.keys(contactStore).length}`);
+        // Use spinner logic elsewhere instead of spamming contacts on upsert
         resetIdleTimer();
     });
 
@@ -271,15 +271,14 @@ async function startExport(): Promise<void> {
         }
 
         const totalMsgs = Object.values(chatStore).reduce((s, c) => s + c.messages.size, 0);
-        console.log(`\n📥 History batch: +${newMsgs} new messages`);
-        console.log(`   📊 Total: ${Object.keys(chatStore).length} chats, ${totalMsgs} messages`);
+        updateSpinner(`History sync: ${Object.keys(chatStore).length} chats, ${totalMsgs} msg total (+${newMsgs} new)`);
 
         saveExport();
 
         if (isLatest && !initialSyncDone) {
             setInitialSyncDone(true);
-            console.log('\n✅ Initial sync complete! Preparing to start deep fetch...');
-            console.log(`   ⏳ Waiting ${INITIAL_SYNC_WAIT_MS / 1000}s for late-arriving data...\n`);
+            succeedSpinner('Initial sync complete!');
+            startSpinner(`Waiting ${INITIAL_SYNC_WAIT_MS / 1000}s for late-arriving data...`);
             if (resumeTriggerTimer) { clearTimeout(resumeTriggerTimer); setResumeTriggerTimer(null); }
             setTimeout(() => {
                 saveExport();
@@ -297,7 +296,9 @@ async function startExport(): Promise<void> {
         if (newMsgs > 0) {
             resetIdleTimer();
             const total = Object.values(chatStore).reduce((s, c) => s + c.messages.size, 0);
-            console.log(`  📩 +${newMsgs} messages via ${type} (total: ${total})`);
+            if (!deepFetchStarted) {
+                updateSpinner(`Live msgs arriving: +${newMsgs} via ${type} (total: ${total})`);
+            }
         }
     });
 

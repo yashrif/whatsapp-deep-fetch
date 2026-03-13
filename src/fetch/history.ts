@@ -21,6 +21,7 @@ import { getOldestTimestamp } from '../checkpoint/checkpoint.js';
 import { downloadChatMedia } from '../media/download.js';
 import { gracefulShutdown } from '../shutdown.js';
 import { printProgress } from '../ui/progress.js';
+import { createProgressBar, info, highlight, success, warn } from '../ui/cli.js';
 
 function sleep(ms: number): Promise<void> {
     return new Promise(r => setTimeout(r, ms));
@@ -34,6 +35,7 @@ function sleep(ms: number): Promise<void> {
 async function fetchInitialHistory(
     sock: WASocket,
     chatId: string,
+    onProgress: (msg: string) => void
 ): Promise<boolean> {
     try {
         await (sock as any).fetchMessageHistory(
@@ -45,18 +47,10 @@ async function fetchInitialHistory(
             },
             BigInt(Math.floor(Date.now() / 1000)) * 1000n,
         );
-        console.log(`      ⏳ Initial fetch requested, waiting ${SEEDLESS_FETCH_SETTLE_MS / 1000}s...`);
+        onProgress(`Waiting ${SEEDLESS_FETCH_SETTLE_MS / 1000}s...`);
         await sleep(SEEDLESS_FETCH_SETTLE_MS);
-        const count = chatStore[chatId]?.messages?.size || 0;
-        if (count > 0) {
-            console.log(`      ✅ Got ${count} initial messages`);
-        } else {
-            console.log(`      ℹ️  No messages received — chat may be empty or unreachable`);
-        }
         return false;
     } catch (err) {
-        const msg = err instanceof Error ? err.message : 'unknown';
-        console.log(`      ⚠️  Initial fetch error: ${msg}`);
         return true;
     }
 }
@@ -66,7 +60,7 @@ async function fetchInitialHistory(
 export async function fetchAllHistoryForChat(
     sock: WASocket,
     chatId: string,
-    label: string,
+    onProgress: (msg: string) => void,
 ): Promise<{ totalNew: number; hadError: boolean }> {
     const MAX_EMPTY_ROUNDS = 2;
     let totalNew    = 0;
@@ -97,13 +91,11 @@ export async function fetchAllHistoryForChat(
                 BigInt(oldest._ts) * 1000n,
             );
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'unknown';
-            console.log(`      ⚠️  Fetch page ${page} error: ${msg}`);
             hadError = true;
             break;
         }
 
-        console.log(`      ⏳ Page ${page} requested, waiting ${DEEP_FETCH_SETTLE_MS / 1000}s...`);
+        onProgress(`Page ${page}... wait ${DEEP_FETCH_SETTLE_MS / 1000}s`);
         await sleep(DEEP_FETCH_SETTLE_MS);
 
         const countAfter  = chatStore[chatId]?.messages?.size || 0;
@@ -112,14 +104,12 @@ export async function fetchAllHistoryForChat(
 
         if (newInRound === 0) {
             emptyRounds++;
-            console.log(`      ↩️  No new msgs on page ${page} (${emptyRounds}/${MAX_EMPTY_ROUNDS} empty rounds)`);
+            onProgress(`Page ${page} empty (${emptyRounds}/${MAX_EMPTY_ROUNDS})`);
             if (emptyRounds >= MAX_EMPTY_ROUNDS) {
-                console.log(`      🏁 ${label}: history exhausted at ${countAfter} msgs`);
                 break;
             }
         } else {
             emptyRounds = 0;
-            console.log(`      ↩️  +${newInRound} msgs on page ${page} (total: ${countAfter}) — fetching earlier...`);
             page++;
         }
     }
@@ -146,38 +136,42 @@ export async function fetchBatchedHistories(
         if (batch.length === 0) {
             checkpoint.phase = 'complete';
             saveCheckpoint();
-            console.log('\n🎉 All chats have been processed! Export is complete.');
+            console.log('\n' + success(highlight('All chats have been processed! Export is complete.')));
             saveExport();
             gracefulShutdown('complete');
             return;
         }
 
-        console.log(`   Processing batch of ${batch.length} chats...`);
-        printProgress();
+        console.log('\n' + info(highlight(`Processing batch of ${batch.length} chats...`)));
+        const batchBar = createProgressBar();
+        batchBar.start(batch.length, 0, { chatName: 'Initializing...' });
 
         let processed = 0;
 
         for (const chatId of batch) {
             const chat          = chatStore[chatId];
-            const msgCountBefore = chat?.messages?.size || 0;
             const chatName      = (checkpoint.chats[chatId]?.name || chatId).substring(0, 30);
+            
+            const onProgress = (msg: string) => {
+                batchBar.update(processed, { chatName: `${chatName} | ${msg}` });
+            };
 
             updateChatStatus(chatId, 'in_progress', { lastFetchedAt: new Date().toISOString() });
             saveCheckpoint();
 
-            console.log(`\n   🔍 [${processed + 1}/${batch.length}] ${chatName} (${msgCountBefore} msgs so far)`);
+            onProgress('Starting...');
 
             let hadFetchError = false;
             if (chat && chat.messages.size > 0) {
-                const result = await fetchAllHistoryForChat(sock, chatId, chatName);
+                const result = await fetchAllHistoryForChat(sock, chatId, onProgress);
                 hadFetchError = result.hadError;
             } else {
-                console.log(`      ℹ️  No seed messages — requesting recent history...`);
-                hadFetchError = await fetchInitialHistory(sock, chatId);
+                onProgress('Initial Fetch...');
+                hadFetchError = await fetchInitialHistory(sock, chatId, onProgress);
 
                 // If we got seed messages, proceed with full paginated history fetch
                 if (chatStore[chatId]?.messages?.size > 0 && !hadFetchError) {
-                    const result = await fetchAllHistoryForChat(sock, chatId, chatName);
+                    const result = await fetchAllHistoryForChat(sock, chatId, onProgress);
                     hadFetchError = result.hadError;
                 }
             }
@@ -186,20 +180,18 @@ export async function fetchBatchedHistories(
             if (token?.aborted) {
                 updateChatStatus(chatId, 'pending');
                 saveCheckpoint();
+                batchBar.stop();
                 return;
             }
 
             const msgCountAfter = chatStore[chatId]?.messages?.size || 0;
-            const newMsgs       = msgCountAfter - msgCountBefore;
 
-            if (hadFetchError && newMsgs === 0) {
+            if (hadFetchError) { // Relax the strict condition
                 const attempts = (checkpoint.chats[chatId]?.attempts || 0) + 1;
                 if (attempts >= MAX_ATTEMPTS) {
                     updateChatStatus(chatId, 'skipped', { attempts, messageCount: msgCountAfter });
-                    console.log(`   ⏭️  ${chatName}: skipped after ${MAX_ATTEMPTS} failed attempts`);
                 } else {
                     updateChatStatus(chatId, 'pending', { attempts, messageCount: msgCountAfter });
-                    console.log(`   ⚠️  ${chatName}: fetch error, will retry (attempt ${attempts}/${MAX_ATTEMPTS})`);
                 }
             } else {
                 updateChatStatus(chatId, 'done', {
@@ -208,20 +200,20 @@ export async function fetchBatchedHistories(
                 });
             }
 
+            onProgress('Media download...');
             await downloadChatMedia(sock, chatId);
 
-            console.log(`   ✅ ${chatName}: ${msgCountAfter} msgs total (+${newMsgs} new)`);
             processed++;
+            batchBar.update(processed, { chatName: `${chatName} | Done (${msgCountAfter} msgs)` });
 
             if (processed % 5 === 0) {
                 saveExport();
                 saveCheckpoint();
-                printProgress();
             }
         }
 
+        batchBar.stop();
         saveExport();
         saveCheckpoint();
-        printProgress();
     }
 }

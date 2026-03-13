@@ -16,10 +16,14 @@
   "description": "WhatsApp full history exporter using Baileys",
   "dependencies": {
     "@whiskeysockets/baileys": "^7.0.0-rc.9",
+    "cli-progress": "^3.12.0",
+    "ora": "^9.3.0",
+    "picocolors": "^1.1.1",
     "qrcode-terminal": "^0.12.0",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@types/cli-progress": "^3.11.6",
     "@types/qrcode-terminal": "^0.12.2",
     "tsx": "^4.21.0"
   }

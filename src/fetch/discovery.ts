@@ -1,6 +1,7 @@
 import type { WASocket } from '@whiskeysockets/baileys';
 import { chatStore, contactStore } from '../state.js';
 import { shouldExcludeChat } from '../cli/args.js';
+import { startSpinner, succeedSpinner, failSpinner, success } from '../ui/cli.js';
 
 /**
  * Fetch all groups the connected account participates in
@@ -9,7 +10,7 @@ import { shouldExcludeChat } from '../cli/args.js';
  */
 export async function discoverChats(sock: WASocket): Promise<void> {
     try {
-        console.log('  🔍 Discovering groups...');
+        startSpinner('Discovering groups...');
         const groups = await sock.groupFetchAllParticipating();
         let newGroups = 0;
         for (const [groupId, group] of Object.entries(groups)) {
@@ -24,10 +25,10 @@ export async function discoverChats(sock: WASocket): Promise<void> {
             }
             if (group.subject) chatStore[groupId].name = group.subject;
         }
-        console.log(`  📂 Found ${Object.keys(groups).length} groups (${newGroups} new)`);
+        succeedSpinner(`Found ${Object.keys(groups).length} groups (${newGroups} new)`);
     } catch (err) {
         const msg = err instanceof Error ? err.message : 'unknown';
-        console.log(`  ⚠️  Could not fetch groups: ${msg}`);
+        failSpinner(`Could not fetch groups: ${msg}`);
     }
 
     discoverIndividualChats();
@@ -52,7 +53,7 @@ export function discoverIndividualChats(): number {
         }
     }
     if (newIndividual > 0) {
-        console.log(`  👤 Discovered ${newIndividual} individual chats from contacts`);
+        console.log('\n' + success(`Discovered ${newIndividual} individual chats from contacts`));
     }
     return newIndividual;
 }

@@ -8,6 +8,7 @@ import {
 import { MAX_ATTEMPTS } from '../config.js';
 import { CHECKPOINT_FILE } from '../cli/args.js';
 import type { CheckpointData, CheckpointChatEntry, ChatStatus } from '../types.js';
+import { info, warn, success } from '../ui/cli.js';
 
 // Helpers
 
@@ -48,7 +49,7 @@ export function loadCheckpoint(): CheckpointData | null {
         const doneCount     = countByStatus(data, 'done');
         const pendingCount  = countByStatus(data, 'pending');
         const progressCount = countByStatus(data, 'in_progress');
-        console.log(`  📋 Loaded checkpoint: ${doneCount} done, ${pendingCount} pending, ${progressCount} in_progress`);
+        console.log(success(`Loaded checkpoint: ${doneCount} done, ${pendingCount} pending, ${progressCount} in progress`));
 
         // Reset any interrupted in_progress chats
         for (const chatId of Object.keys(data.chats)) {
@@ -56,7 +57,7 @@ export function loadCheckpoint(): CheckpointData | null {
                 data.chats[chatId].attempts = (data.chats[chatId].attempts || 0) + 1;
                 if (data.chats[chatId].attempts >= MAX_ATTEMPTS) {
                     data.chats[chatId].status = 'skipped';
-                    console.log(`  ⏭️  Skipping ${chatId} after ${MAX_ATTEMPTS} failed attempts`);
+                    console.log(warn(`Skipping ${chatId} after ${MAX_ATTEMPTS} failed attempts`));
                 } else {
                     data.chats[chatId].status = 'pending';
                 }
@@ -64,7 +65,7 @@ export function loadCheckpoint(): CheckpointData | null {
         }
         return data;
     } catch {
-        console.warn('  ⚠️  Corrupt checkpoint file, ignoring.');
+        console.warn(warn('Corrupt checkpoint file, ignoring.'));
         return null;
     }
 }
@@ -99,7 +100,7 @@ export function initCheckpoint(chatIds: string[]): void {
                 newCount++;
             }
         }
-        if (newCount > 0) console.log(`  ➕ Added ${newCount} new chats to checkpoint`);
+        if (newCount > 0) console.log(info(`Added ${newCount} new chats to checkpoint`));
         existing.phase = 'deep_fetch';
         setCheckpoint(existing);
     } else {
@@ -114,7 +115,7 @@ export function initCheckpoint(chatIds: string[]): void {
         for (const chatId of chatIds) {
             newCp.chats[chatId] = createChatEntry(chatId);
         }
-        console.log(`  📋 Created checkpoint with ${chatIds.length} chats`);
+        console.log(info(`Created checkpoint with ${chatIds.length} chats`));
         setCheckpoint(newCp);
     }
     saveCheckpoint();
