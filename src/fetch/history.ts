@@ -27,6 +27,17 @@ function sleep(ms: number): Promise<void> {
     return new Promise(r => setTimeout(r, ms));
 }
 
+async function countdownSleep(ms: number, prefix: string, onProgress: (msg: string) => void): Promise<void> {
+    let remaining = Math.ceil(ms / 1000);
+    while (remaining > 0) {
+        onProgress(`${prefix}wait ${remaining}s...`);
+        const waitTime = Math.min(1000, ms);
+        await sleep(waitTime);
+        ms -= waitTime;
+        remaining--;
+    }
+}
+
 /**
  * Attempt to fetch recent messages for a chat that has zero seed messages.
  * Uses a synthetic cursor (current timestamp, empty message ID) so the server
@@ -47,8 +58,7 @@ async function fetchInitialHistory(
             },
             BigInt(Math.floor(Date.now() / 1000)) * 1000n,
         );
-        onProgress(`Waiting ${SEEDLESS_FETCH_SETTLE_MS / 1000}s...`);
-        await sleep(SEEDLESS_FETCH_SETTLE_MS);
+        await countdownSleep(SEEDLESS_FETCH_SETTLE_MS, '', onProgress);
         return false;
     } catch (err) {
         return true;
@@ -95,8 +105,7 @@ export async function fetchAllHistoryForChat(
             break;
         }
 
-        onProgress(`Page ${page}... wait ${DEEP_FETCH_SETTLE_MS / 1000}s`);
-        await sleep(DEEP_FETCH_SETTLE_MS);
+        await countdownSleep(DEEP_FETCH_SETTLE_MS, `Page ${page}... `, onProgress);
 
         const countAfter  = chatStore[chatId]?.messages?.size || 0;
         const newInRound  = countAfter - countBefore;
@@ -130,9 +139,9 @@ export async function fetchBatchedHistories(
     console.log('\n' + info(highlight(`Starting Deep Fetch phase...`)));
     const multibar = createMultiBar();
     const getTotalMessages = () => Object.values(chatStore).reduce((sum, c) => sum + c.messages.size, 0);
-    
+
     const overallBar = multibar.create(totalTargetChats, 0, { type: 'Overall', msg: `${getTotalMessages()} msgs` });
-    const batchBar = multibar.create(100, 0, { type: 'Batch  ', msg: 'Waiting...' });
+    const batchBar = multibar.create(100, 0, { type: 'Batch', msg: 'Waiting...' });
 
     const updateOverallProgress = () => {
         const overallProcessed = countByStatus(checkpoint!, 'done') + countByStatus(checkpoint!, 'skipped');

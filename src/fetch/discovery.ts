@@ -31,29 +31,6 @@ export async function discoverChats(sock: WASocket): Promise<void> {
         failSpinner(`Could not fetch groups: ${msg}`);
     }
 
-    discoverIndividualChats();
+    // Removed discoverIndividualChats() to prevent adding all contacts as chats
 }
 
-/**
- * Create chatStore entries for individual contacts (@s.whatsapp.net)
- * that don't already have a chat entry. This ensures individual chats
- * are discoverable even when no history sync fires (existing auth).
- */
-export function discoverIndividualChats(): number {
-    let newIndividual = 0;
-    for (const [contactId, contact] of Object.entries(contactStore)) {
-        if (shouldExcludeChat(contactId)) continue;
-        if (contactId.endsWith('@s.whatsapp.net') && !chatStore[contactId]) {
-            chatStore[contactId] = {
-                id:       contactId,
-                name:     contact.name || contactId,
-                messages: new Map(),
-            };
-            newIndividual++;
-        }
-    }
-    if (newIndividual > 0) {
-        console.log('\n' + success(`Discovered ${newIndividual} individual chats from contacts`));
-    }
-    return newIndividual;
-}

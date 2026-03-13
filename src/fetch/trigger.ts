@@ -23,7 +23,6 @@ import { saveExport } from '../export/writer.js';
 import { initCheckpoint, saveCheckpoint, countByStatus } from '../checkpoint/checkpoint.js';
 import { gracefulShutdown } from '../shutdown.js';
 import { fetchBatchedHistories } from './history.js';
-import { discoverIndividualChats } from './discovery.js';
 import { shouldExcludeChat } from '../cli/args.js';
 import { info, success, warn, error, highlight, muted } from '../ui/cli.js';
 
@@ -65,8 +64,7 @@ export function triggerDeepFetch(sock?: WASocket): void {
     if (idleTimer)          { clearTimeout(idleTimer);          setIdleTimer(null); }
     if (resumeTriggerTimer) { clearTimeout(resumeTriggerTimer); setResumeTriggerTimer(null); }
 
-    // Discover individual chats from contacts that arrived after initial discovery
-    discoverIndividualChats();
+    // Individual chats are natively discovered via Baileys history sync payload
 
     const allChatIds = Object.keys(chatStore).filter(
         id => (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us')) && !shouldExcludeChat(id),
