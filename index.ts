@@ -271,7 +271,9 @@ async function startExport(): Promise<void> {
         }
 
         const totalMsgs = Object.values(chatStore).reduce((s, c) => s + c.messages.size, 0);
-        updateSpinner(`History sync: ${Object.keys(chatStore).length} chats, ${totalMsgs} msg total (+${newMsgs} new)`);
+        if (!deepFetchStarted) {
+            updateSpinner(`History sync: ${Object.keys(chatStore).length} chats, ${totalMsgs} msg total (+${newMsgs} new)`);
+        }
 
         saveExport();
 

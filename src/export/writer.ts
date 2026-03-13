@@ -53,5 +53,5 @@ export function saveExport(): void {
         JSON.stringify(summary, null, 2),
     );
 
-    console.log(`   💾 Saved: ${chatIds.length} chats, ${totalMsgs} msgs`);
+    // console.log(`   💾 Saved: ${chatIds.length} chats, ${totalMsgs} msgs`);
 }

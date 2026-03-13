@@ -87,3 +87,13 @@ export function createProgressBar(): cliProgress.SingleBar {
         clearOnComplete: false
     });
 }
+
+export function createMultiBar(): cliProgress.MultiBar {
+    return new cliProgress.MultiBar({
+        format: pc.cyan('{bar}') + ' {percentage}% | {value}/{total} | {type} | {msg}',
+        barCompleteChar: '\u2588',
+        barIncompleteChar: '\u2591',
+        hideCursor: true,
+        clearOnComplete: false
+    });
+}

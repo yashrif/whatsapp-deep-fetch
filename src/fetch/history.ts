@@ -12,7 +12,7 @@ import {
     MAX_ATTEMPTS,
 } from '../config.js';
 import { saveExport } from '../export/writer.js';
-import { saveCheckpoint } from '../checkpoint/checkpoint.js';
+import { saveCheckpoint, countByStatus } from '../checkpoint/checkpoint.js';
 import {
     getNextBatch,
     updateChatStatus,
@@ -21,7 +21,7 @@ import { getOldestTimestamp } from '../checkpoint/checkpoint.js';
 import { downloadChatMedia } from '../media/download.js';
 import { gracefulShutdown } from '../shutdown.js';
 import { printProgress } from '../ui/progress.js';
-import { createProgressBar, info, highlight, success, warn } from '../ui/cli.js';
+import { createMultiBar, info, highlight, success, warn } from '../ui/cli.js';
 
 function sleep(ms: number): Promise<void> {
     return new Promise(r => setTimeout(r, ms));
@@ -125,15 +125,35 @@ export async function fetchBatchedHistories(
 ): Promise<void> {
     if (!checkpoint) return;
 
+    let totalTargetChats = Object.keys(checkpoint.chats).filter(id => id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us')).length;
+
+    console.log('\n' + info(highlight(`Starting Deep Fetch phase...`)));
+    const multibar = createMultiBar();
+    const getTotalMessages = () => Object.values(chatStore).reduce((sum, c) => sum + c.messages.size, 0);
+    
+    const overallBar = multibar.create(totalTargetChats, 0, { type: 'Overall', msg: `${getTotalMessages()} msgs` });
+    const batchBar = multibar.create(100, 0, { type: 'Batch  ', msg: 'Waiting...' });
+
+    const updateOverallProgress = () => {
+        const overallProcessed = countByStatus(checkpoint!, 'done') + countByStatus(checkpoint!, 'skipped');
+        overallBar.update(overallProcessed, { msg: `${getTotalMessages()} msgs` });
+    };
+
+    // initialize accurate count
+    updateOverallProgress();
+
     while (true) {
         if (token?.aborted) {
+            multibar.stop();
             console.log('  ↩️  Deep fetch loop aborted (reconnecting).');
             return;
         }
 
         const batch = getNextBatch(DEEP_FETCH_BATCH_SIZE);
+        updateOverallProgress();
 
         if (batch.length === 0) {
+            multibar.stop();
             checkpoint.phase = 'complete';
             saveCheckpoint();
             console.log('\n' + success(highlight('All chats have been processed! Export is complete.')));
@@ -142,18 +162,22 @@ export async function fetchBatchedHistories(
             return;
         }
 
-        console.log('\n' + info(highlight(`Processing batch of ${batch.length} chats...`)));
-        const batchBar = createProgressBar();
-        batchBar.start(batch.length, 0, { chatName: 'Initializing...' });
+        batchBar.setTotal(batch.length);
+        batchBar.update(0, { msg: 'Initializing...' });
 
         let processed = 0;
 
         for (const chatId of batch) {
             const chat          = chatStore[chatId];
-            const chatName      = (checkpoint.chats[chatId]?.name || chatId).substring(0, 30);
-            
+
+            let chatNameDisplay = chatId;
+            const cpName = checkpoint.chats[chatId]?.name;
+            if (cpName && cpName !== chatId) {
+                chatNameDisplay = `${cpName.substring(0, 30)} (${chatId})`;
+            }
+
             const onProgress = (msg: string) => {
-                batchBar.update(processed, { chatName: `${chatName} | ${msg}` });
+                batchBar.update(processed, { msg: `${chatNameDisplay} | ${msg}` });
             };
 
             updateChatStatus(chatId, 'in_progress', { lastFetchedAt: new Date().toISOString() });
@@ -180,7 +204,7 @@ export async function fetchBatchedHistories(
             if (token?.aborted) {
                 updateChatStatus(chatId, 'pending');
                 saveCheckpoint();
-                batchBar.stop();
+                multibar.stop();
                 return;
             }
 
@@ -204,7 +228,8 @@ export async function fetchBatchedHistories(
             await downloadChatMedia(sock, chatId);
 
             processed++;
-            batchBar.update(processed, { chatName: `${chatName} | Done (${msgCountAfter} msgs)` });
+            batchBar.update(processed, { msg: `${chatNameDisplay} | Done (${msgCountAfter} msgs)` });
+            updateOverallProgress();
 
             if (processed % 5 === 0) {
                 saveExport();
@@ -212,7 +237,8 @@ export async function fetchBatchedHistories(
             }
         }
 
-        batchBar.stop();
+        // Update overall before the next batch finishes its while loop setup
+        updateOverallProgress();
         saveExport();
         saveCheckpoint();
     }
