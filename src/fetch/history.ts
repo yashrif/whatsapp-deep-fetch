@@ -1,3 +1,4 @@
+import fs from 'fs';
 import type { WASocket } from '@whiskeysockets/baileys';
 import type { DeepFetchToken } from '../types.js';
 import {
@@ -88,30 +89,35 @@ export async function fetchAllHistoryForChat(
 
         if (!oldest?.id || !oldest?._ts) break;
 
-        const countBefore = chat.messages.size;
+        const reqOpts = {
+            remoteJid: chatId,
+            fromMe:    !!oldest._fromMe,
+            id:        oldest.id,
+        };
+        fs.appendFileSync('fetch_debug.log', `\n[fetch] req: ${JSON.stringify(reqOpts)}, ts: ${oldest._ts}`);
 
         try {
             await (sock as any).fetchMessageHistory(
                 ON_DEMAND_BATCH_SIZE,
-                {
-                    remoteJid: chatId,
-                    fromMe:    !!oldest._fromMe,
-                    id:        oldest.id,
-                },
+                reqOpts,
                 BigInt(oldest._ts) * 1000n,
             );
-        } catch (err) {
+        } catch (err: any) {
+            fs.appendFileSync('fetch_error.log', '\n[fetchAllHistoryForChat] Error (' + chatId + '): ' + (err.stack || err.message || err));
             hadError = true;
             break;
         }
 
         await countdownSleep(DEEP_FETCH_SETTLE_MS, `Page ${page}... `, onProgress);
 
-        const countAfter  = chatStore[chatId]?.messages?.size || 0;
-        const newInRound  = countAfter - countBefore;
-        totalNew += newInRound;
+        const newSorted = Array.from((chatStore[chatId]?.messages || new Map()).values())
+            .sort((a, b) => (a._ts || 0) - (b._ts || 0));
+        const newOldest = newSorted[0];
 
-        if (newInRound === 0) {
+        const newlyFetchedOlder = newSorted.filter(m => (m._ts || 0) < oldest._ts!).length;
+        totalNew += newlyFetchedOlder;
+
+        if (!newOldest || newOldest.id === oldest.id) {
             emptyRounds++;
             onProgress(`Page ${page} empty (${emptyRounds}/${MAX_EMPTY_ROUNDS})`);
             if (emptyRounds >= MAX_EMPTY_ROUNDS) {
@@ -134,7 +140,7 @@ export async function fetchBatchedHistories(
 ): Promise<void> {
     if (!checkpoint) return;
 
-    let totalTargetChats = Object.keys(checkpoint.chats).filter(id => id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us')).length;
+    let totalTargetChats = Object.keys(checkpoint.chats).filter(id => id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us') || id.endsWith('@lid')).length;
 
     console.log('\n' + info(highlight(`Starting Deep Fetch phase...`)));
     const multibar = createMultiBar();

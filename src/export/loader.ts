@@ -6,6 +6,7 @@ import { shouldExcludeChat } from '../cli/args.js';
 import type { SimplifiedMessage } from '../types.js';
 
 const CONTACTS_FILE = path.join(EXPORT_DIR, '_contacts.json');
+const CHATS_FILE = path.join(EXPORT_DIR, '_chats.json');
 
 // Load existing per-chat JSON exports and _contacts.json into the in-memory store.
 export function loadExistingExports(): void {
@@ -17,6 +18,24 @@ export function loadExistingExports(): void {
             const data = JSON.parse(fs.readFileSync(CONTACTS_FILE, 'utf8'));
             Object.assign(contactStore, data);
             console.log(`  📂 Loaded ${Object.keys(data).length} existing contacts`);
+        } catch { /* ignore corrupt file */ }
+    }
+
+    // Load known active chats (especially useful if checkpoint was deleted via reset-cp)
+    if (fs.existsSync(CHATS_FILE)) {
+        try {
+            const data = JSON.parse(fs.readFileSync(CHATS_FILE, 'utf8'));
+            let activeChatsCount = 0;
+            for (const chatId of Object.keys(data)) {
+                if (shouldExcludeChat(chatId)) continue;
+                if (!chatStore[chatId]) {
+                    chatStore[chatId] = { id: chatId, name: data[chatId].name || chatId, messages: new Map() };
+                    activeChatsCount++;
+                }
+            }
+            if (activeChatsCount > 0) {
+                console.log(`  📂 Reloaded ${activeChatsCount} active chats into memory`);
+            }
         } catch { /* ignore corrupt file */ }
     }
 

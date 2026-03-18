@@ -67,7 +67,7 @@ export function triggerDeepFetch(sock?: WASocket): void {
     // Individual chats are natively discovered via Baileys history sync payload
 
     const allChatIds = Object.keys(chatStore).filter(
-        id => (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us')) && !shouldExcludeChat(id),
+        id => (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us') || id.endsWith('@lid')) && !shouldExcludeChat(id),
     );
 
     if (allChatIds.length === 0) {

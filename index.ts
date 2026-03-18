@@ -35,7 +35,7 @@ import {
     incrementHistorySyncCount,
 } from './src/state.js';
 import { isNetworkError } from './src/errors.js';
-import { processCliArgs } from './src/cli/args.js';
+import { processCliArgs, shouldExcludeChat } from './src/cli/args.js';
 import { loadExistingExports } from './src/export/loader.js';
 import { saveExport } from './src/export/writer.js';
 import { addMessage } from './src/messages/store.js';
@@ -146,7 +146,7 @@ async function startExport(): Promise<void> {
 
             } else {
                 const preloadedChats = Object.keys(chatStore).filter(
-                    id => id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us'),
+                    id => (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us') || id.endsWith('@lid')) && !shouldExcludeChat(id),
                 );
 
                 if (preloadedChats.length > 0) {
@@ -233,6 +233,7 @@ async function startExport(): Promise<void> {
     });
 
     sock.ev.on('messaging-history.set', ({ chats, contacts, messages, isLatest }) => {
+        fs.appendFileSync('fetch_debug.log', `\nmessaging-history.set: chats=${chats?.length}, msgs=${messages?.length}, isLatest=${isLatest}`);
         incrementHistorySyncCount();
         setHistorySyncReceived(true);
         resetIdleTimer();

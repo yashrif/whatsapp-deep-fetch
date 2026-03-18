@@ -26,7 +26,7 @@ export function getNextBatch(batchSize: number = DEEP_FETCH_BATCH_SIZE): string[
     return Object.entries(checkpoint.chats)
         .filter(([id, c]) =>
             c.status === 'pending' &&
-            (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us'))
+            (id.endsWith('@s.whatsapp.net') || id.endsWith('@g.us') || id.endsWith('@lid'))
         )
         .sort((a, b) => a[1].attempts - b[1].attempts)
         .slice(0, batchSize)

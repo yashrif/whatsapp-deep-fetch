@@ -8,7 +8,7 @@ import { sanitizeFilename } from '../media/download.js';
 /**
  * Flush the entire in-memory store to disk.
  * Called periodically and after each deep-fetch batch.
- * Strips internal `_ts` and `_fromMe` fields before writing.
+ * Strips internal _ts and _fromMe fields before writing.
  */
 export function saveExport(): void {
     const allChatIds = Object.keys(chatStore);
@@ -38,6 +38,16 @@ export function saveExport(): void {
         JSON.stringify(contactStore, null, 2),
     );
 
+    const activeChatsRecord = chatIds.reduce((acc, id) => {
+        acc[id] = { id, name: chatStore[id].name || id };
+        return acc;
+    }, {} as Record<string, { id: string, name: string }>);
+
+    fs.writeFileSync(
+        path.join(EXPORT_DIR, '_chats.json'),
+        JSON.stringify(activeChatsRecord, null, 2),
+    );
+
     const totalMsgs = Object.values(chatStore).reduce((sum, c) => sum + c.messages.size, 0);
     const summary = {
         exportDate:          new Date().toISOString(),
@@ -53,5 +63,5 @@ export function saveExport(): void {
         JSON.stringify(summary, null, 2),
     );
 
-    // console.log(`   💾 Saved: ${chatIds.length} chats, ${totalMsgs} msgs`);
+    // console.log(   💾 Saved:  chats,  msgs);
 }

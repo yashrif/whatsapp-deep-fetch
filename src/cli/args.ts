@@ -44,18 +44,23 @@ export function processCliArgs(): void {
     if (resetExports) {
         if (fs.existsSync(EXPORT_DIR)) {
             if (preserveContacts) {
-                // Keep _contacts.json so individual chats can be discovered
+                // Keep _contacts.json and _chats.json so individual chats can be discovered
                 const contactsFile = path.join(EXPORT_DIR, '_contacts.json');
+                const chatsFile = path.join(EXPORT_DIR, '_chats.json');
+                
                 let contactsBackup: Buffer | null = null;
-                if (fs.existsSync(contactsFile)) {
-                    contactsBackup = fs.readFileSync(contactsFile);
-                }
+                let chatsBackup: Buffer | null = null;
+                
+                if (fs.existsSync(contactsFile)) contactsBackup = fs.readFileSync(contactsFile);
+                if (fs.existsSync(chatsFile)) chatsBackup = fs.readFileSync(chatsFile);
+                
                 fs.rmSync(EXPORT_DIR, { recursive: true, force: true });
-                if (contactsBackup) {
-                    fs.mkdirSync(EXPORT_DIR, { recursive: true });
-                    fs.writeFileSync(contactsFile, contactsBackup);
-                }
-                console.log('🗑️  Export folder deleted (contacts preserved).');
+                
+                if (contactsBackup || chatsBackup) fs.mkdirSync(EXPORT_DIR, { recursive: true });
+                if (contactsBackup) fs.writeFileSync(contactsFile, contactsBackup);
+                if (chatsBackup) fs.writeFileSync(chatsFile, chatsBackup);
+                
+                console.log('🗑️  Export folder deleted (contacts and active chats preserved).');
             } else {
                 fs.rmSync(EXPORT_DIR, { recursive: true, force: true });
                 console.log('🗑️  Export folder deleted.');
