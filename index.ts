@@ -233,7 +233,6 @@ async function startExport(): Promise<void> {
     });
 
     sock.ev.on('messaging-history.set', ({ chats, contacts, messages, isLatest }) => {
-        fs.appendFileSync('fetch_debug.log', `\nmessaging-history.set: chats=${chats?.length}, msgs=${messages?.length}, isLatest=${isLatest}`);
         incrementHistorySyncCount();
         setHistorySyncReceived(true);
         resetIdleTimer();

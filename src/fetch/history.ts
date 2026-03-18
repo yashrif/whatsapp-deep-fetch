@@ -94,7 +94,6 @@ export async function fetchAllHistoryForChat(
             fromMe:    !!oldest._fromMe,
             id:        oldest.id,
         };
-        fs.appendFileSync('fetch_debug.log', `\n[fetch] req: ${JSON.stringify(reqOpts)}, ts: ${oldest._ts}`);
 
         try {
             await (sock as any).fetchMessageHistory(
