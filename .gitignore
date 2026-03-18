@@ -1,3 +1,4 @@
 auth/**
 exports/**
 node_modules/**
+.copilotignore
